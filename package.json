@@ -1,0 +1,35 @@
+{
+  "name": "specimen-label-layout",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Arrange specimen labels on pages and inspect placements.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mush-dot-com/specimen-label-layout.git"
+  },
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./browser": {
+      "types": "./browser.d.ts",
+      "import": "./src/browser.js",
+      "default": "./src/browser.js"
+    }
+  },
+  "files": [
+    "src",
+    "*.d.ts",
+    "examples/basic.mjs",
+    "README.ja.md",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
