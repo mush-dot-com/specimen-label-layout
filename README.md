@@ -7,7 +7,7 @@ Arrange specimen labels on pages and inspect placements.
 ## Install and use
 
 ```sh
-npm install https://github.com/mush-dot-com/specimen-label-layout/archive/refs/tags/v0.1.0.tar.gz
+npm install https://github.com/mush-dot-com/specimen-label-layout/archive/refs/tags/v0.1.1.tar.gz
 ```
 
 ```js

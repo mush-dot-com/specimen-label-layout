@@ -162,3 +162,52 @@ test('synthetic browser measure handles empty text, height overflow, width overf
   await assert.rejects(measure('ok',{fontFamily:'sans-serif',fontSizePt:7},{width:-1,height:10}),RangeError);
   await assert.rejects(measure('ok',{fontFamily:'sans-serif',fontSizePt:7,minFontSizePt:NaN},{width:20,height:10}),RangeError);
 });
+
+test('issue #1: compensated summation fits exact 48x3.9mm row/column and wraps at 0.01mm shorter',()=>{
+  const rowLabels=Array.from({length:48},(_,i)=>rect(3.9,10,'L'+i));
+  const exactRowPage={width:187.2,height:10,margin:0,gap:0};
+  const exactRow=pack(rowLabels,exactRowPage);
+  assert.equal(exactRow.pageCount,1);
+  assert.equal(exactRow.placements.length,48);
+  assert.deepEqual(exactRow.issues,[]);
+  assert.deepEqual(inspectLayout(exactRow.placements,exactRowPage),{ok:true,issues:[]});
+
+  const shortRowPage={width:187.19,height:10,margin:0,gap:0};
+  const shortRow=pack(rowLabels,shortRowPage);
+  assert.equal(shortRow.pageCount,2);
+  assert.equal(shortRow.placements[47].page,2);
+  assert.equal(shortRow.placements[47].x,0);
+  assert.deepEqual(inspectLayout(shortRow.placements,shortRowPage),{ok:true,issues:[]});
+
+  const colLabels=Array.from({length:48},(_,i)=>rect(10,3.9,'C'+i));
+  const exactColPage={width:10,height:187.2,margin:0,gap:0};
+  const exactCol=pack(colLabels,exactColPage);
+  assert.equal(exactCol.pageCount,1);
+  assert.deepEqual(exactCol.issues,[]);
+  assert.deepEqual(inspectLayout(exactCol.placements,exactColPage),{ok:true,issues:[]});
+
+  const shortColPage={width:10,height:187.19,margin:0,gap:0};
+  const shortCol=pack(colLabels,shortColPage);
+  assert.equal(shortCol.pageCount,2);
+  assert.deepEqual(inspectLayout(shortCol.placements,shortColPage),{ok:true,issues:[]});
+
+  const gapRowLabels=Array.from({length:48},(_,i)=>rect(3.7,10,'G'+i));
+  const exactGapRowPage={width:187.0,height:10,margin:0,gap:{x:0.2,y:0}};
+  const exactGapRow=pack(gapRowLabels,exactGapRowPage);
+  assert.equal(exactGapRow.pageCount,1);
+  assert.deepEqual(exactGapRow.issues,[]);
+  assert.deepEqual(inspectLayout(exactGapRow.placements,exactGapRowPage),{ok:true,issues:[]});
+
+  const shortGapRowPage={width:186.99,height:10,margin:0,gap:{x:0.2,y:0}};
+  assert.equal(pack(gapRowLabels,shortGapRowPage).pageCount,2);
+
+  const gapColLabels=Array.from({length:48},(_,i)=>rect(10,3.7,'GC'+i));
+  const exactGapColPage={width:10,height:187.0,margin:0,gap:{x:0,y:0.2}};
+  const exactGapCol=pack(gapColLabels,exactGapColPage);
+  assert.equal(exactGapCol.pageCount,1);
+  assert.deepEqual(exactGapCol.issues,[]);
+  assert.deepEqual(inspectLayout(exactGapCol.placements,exactGapColPage),{ok:true,issues:[]});
+
+  const shortGapColPage={width:10,height:186.99,margin:0,gap:{x:0,y:0.2}};
+  assert.equal(pack(gapColLabels,shortGapColPage).pageCount,2);
+});

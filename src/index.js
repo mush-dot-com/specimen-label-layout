@@ -24,6 +24,14 @@ function fits(end, limit) {
   return end <= limit || (Number.isFinite(end) &&
     end - limit <= 4 * Number.EPSILON * Math.abs(limit));
 }
+// Neumaier compensated summation prevents drift across long exact-fit rows and columns
+// without widening edge tolerances.
+function addComp(acc, v) {
+  const t = acc.s + v;
+  const c = Math.abs(acc.s) >= Math.abs(v) ? (acc.s - t) + v : (v - t) + acc.s;
+  return { s: t, c: acc.c + c };
+}
+const valComp = acc => acc.s + acc.c;
 
 export function pack(rects, page) {
   if (!Array.isArray(rects) || !object(page)) throw new TypeError('expected rects array and page object');
@@ -37,8 +45,8 @@ export function pack(rects, page) {
 
   const placements = [], issues = [];
   let pageCount = 0;
-  // x/y are shelf-local offsets measured from the printable area's top-left.
-  let x = 0, y = 0, shelfHeight = 0;
+  // x/y are compensated shelf-local offsets measured from the printable area's top-left.
+  let x = { s: 0, c: 0 }, y = { s: 0, c: 0 }, shelfHeight = 0;
   for (const [i, r] of rects.entries()) {
     const row = i + 1;
     const flag = (column, field, code) => issues.push({ row, column, field, code });
@@ -53,18 +61,20 @@ export function pack(rects, page) {
     }
     if (before !== issues.length) continue; // Do not advance the shelf for a rejected label.
     if (pageCount === 0) pageCount = 1;
-    if (shelfHeight && !fits(x + r.width, usableW)) {
-      y += shelfHeight + gap.y;
-      x = 0;
+    if (shelfHeight && !fits(valComp(addComp(x, r.width)), usableW)) {
+      y = addComp(y, shelfHeight);
+      if (gap.y) y = addComp(y, gap.y);
+      x = { s: 0, c: 0 };
       shelfHeight = 0;
     }
-    if (!fits(y + r.height, usableH)) {
+    if (!fits(valComp(addComp(y, r.height)), usableH)) {
       pageCount++;
-      x = 0; y = 0; shelfHeight = 0;
+      x = { s: 0, c: 0 }; y = { s: 0, c: 0 }; shelfHeight = 0;
     }
     placements.push({row, ...(r.id === undefined ? {} : {id:r.id}),
-      page:pageCount, x:margin.left + x, y:margin.top + y, width:r.width, height:r.height});
-    x += r.width + gap.x;
+      page:pageCount, x:valComp(addComp(x, margin.left)), y:valComp(addComp(y, margin.top)), width:r.width, height:r.height});
+    x = addComp(x, r.width);
+    if (gap.x) x = addComp(x, gap.x);
     shelfHeight = Math.max(shelfHeight,r.height);
   }
   return {placements,pageCount,issues};
